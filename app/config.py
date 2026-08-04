@@ -1,0 +1,37 @@
+from pathlib import Path
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Secrets
+PINECONE_API_KEY=os.getenv("PINECONE_API_KEY")
+ANTHROPIC_API_KEY=os.getenv("ANTHROPIC_API_KEY")
+
+# Corpus
+NOTES_DIR = (Path(__file__).parent / "notes")
+
+# chunking
+TOKENIZER_ENCODER = "cl100k_base"
+MAX_TOKENS = 200
+OVERLAP_TOKENS = 40
+
+# Embedding
+EMBED_MODEL_NAME='all-MiniLM-L6-v2'
+EMBED_DIM = 384
+EMBED_MAX_SEQ = 256
+
+# pinecone index
+INDEX_NAME = "aws-notes"
+INDEX_METRIC = "cosine"
+INDEX_CLOUD = "aws"
+INDEX_REGION = "us-east-1"
+UPSERT_BATCH_SIZE = 100
+
+# retrieval
+TOP_K = 5
+
+# LLM Model
+GEN_MODEL = "claude-haiku-4-5"
+GEN_MAX_TOKENS = 1024
+CONTEXT_MAX_TOKENS= 2000
