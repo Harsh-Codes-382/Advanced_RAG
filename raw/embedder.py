@@ -1,8 +1,8 @@
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from app.chunker import Chunk
-from app.config import EMBED_DIM, EMBED_MAX_SEQ, EMBED_MODEL_NAME
+from raw.chunker import Chunk
+from raw.config import EMBED_DIM, EMBED_MAX_SEQ, EMBED_MODEL_NAME
 
 # Holds the loaded model for the lifetime of the process.
 # Starts as None; get_model() fills it on first use, then reuses it forever.
@@ -50,8 +50,8 @@ def embed_query(query: str) -> np.ndarray:
     return embed_text([query])[0]       # encode returns (1, 384); [0] unwraps it to (384,)
 
 
-if __name__ == "__main__":              # runs ONLY via `python -m app.embedder`,
-    from app.chunker import chunk_notes  # skipped when another module imports this file
+if __name__ == "__main__":              # runs ONLY via `python -m raw.embedder`,
+    from raw.chunker import chunk_notes  # skipped when another module imports this file
 
     chunks = chunk_notes()              # list of 33 Chunk objects
     vectors = embed_chunks(chunks)      # numpy grid, 33 rows x 384 columns

@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 from anthropic import Anthropic
 
-from app.chunker import count_tokens
-from app.retrieval import retrieve, Hit
-from app.config import (
+from raw.chunker import count_tokens
+from raw.retrieval import retrieve, Hit
+from raw.config import (
     GEN_MAX_TOKENS,
     GEN_MODEL,
     ANTHROPIC_API_KEY,

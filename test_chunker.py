@@ -1,5 +1,5 @@
-from app.chunker import chunk_notes, load_notes, count_tokens
-from app.config import MAX_TOKENS, OVERLAP_TOKENS
+from raw.chunker import chunk_notes, load_notes, count_tokens
+from raw.config import MAX_TOKENS, OVERLAP_TOKENS
 
 EXPECTED_FILES = 1
 EXPECTED_CHARS = 18300

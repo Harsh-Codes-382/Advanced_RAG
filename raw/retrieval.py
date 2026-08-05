@@ -2,9 +2,9 @@ import sys
 from dataclasses import dataclass
 import numpy as np
 
-from app.config import TOP_K
-from app.embedder import embed_query, embed_text
-from app.store import ensure_index
+from raw.config import TOP_K
+from raw.embedder import embed_query, embed_text
+from raw.store import ensure_index
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def show(query: str, hits: list[Hit]) -> None:
     print(f"\nQ: {query}")
 
     if not hits:
-        print("   (no hits — is the index populated? run: python -m app.store)")
+        print("   (no hits — is the index populated? run: python -m raw.store)")
         return
 
     for rank, h in enumerate(hits, start=1):
@@ -86,8 +86,8 @@ def show(query: str, hits: list[Hit]) -> None:
 
 
 if __name__ == "__main__":
-    # python -m app.restrieval "your question"   -> that one question
-    # python -m app.restrieval                   -> the three baseline questions
+    # python -m raw.retrieval "your question"   -> that one question
+    # python -m raw.retrieval                   -> the three baseline questions
     queries = sys.argv[1:] or [
         "What is an Availability Zone?",
         "How do I get a private connection to AWS?",
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     # freshly-created EMPTY index if it had been deleted, and every query would
     # return zero hits with no error at all.
     stats = ensure_index().describe_index_stats()
-    assert stats.total_vector_count > 0, "index is empty — run `python -m app.store` first"
+    assert stats.total_vector_count > 0, "index is empty — run `python -m raw.store` first"
 
     for q in queries:
         show(q, retrieve(q))

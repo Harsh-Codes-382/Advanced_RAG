@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import tiktoken
-from app.config import (
+from raw.config import (
     NOTES_DIR,
     TOKENIZER_ENCODER,
     MAX_TOKENS,

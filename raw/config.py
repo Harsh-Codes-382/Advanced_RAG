@@ -8,8 +8,8 @@ load_dotenv()
 PINECONE_API_KEY=os.getenv("PINECONE_API_KEY")
 ANTHROPIC_API_KEY=os.getenv("ANTHROPIC_API_KEY")
 
-# Corpus
-NOTES_DIR = (Path(__file__).parent / "notes")
+# Corpus — now lives at the project root, shared with the LangChain rebuild in lc/
+NOTES_DIR = (Path(__file__).parent.parent / "notes")
 
 # chunking
 TOKENIZER_ENCODER = "cl100k_base"

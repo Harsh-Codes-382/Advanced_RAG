@@ -2,8 +2,8 @@ import time
 import numpy as np
 from pinecone import Pinecone, ServerlessSpec
 
-from app.chunker import Chunk
-from app.config import (
+from raw.chunker import Chunk
+from raw.config import (
     PINECONE_API_KEY,
     INDEX_CLOUD,
     INDEX_METRIC,
@@ -82,8 +82,8 @@ def upsert_chunk(index, chunks: list[Chunk], vectors: np.ndarray, batch_size: in
     return sent
 
 if __name__ == "__main__":
-    from app.embedder import embed_chunks, embed_query
-    from app.chunker import chunk_notes
+    from raw.embedder import embed_chunks, embed_query
+    from raw.chunker import chunk_notes
 
     chunks = chunk_notes()
     vectors = embed_chunks(chunks)
