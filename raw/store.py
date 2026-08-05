@@ -45,7 +45,9 @@ def ensure_index():
     assert desc.metric == INDEX_METRIC, \
         f"index '{INDEX_NAME}' uses metric {desc.metric}, config says {INDEX_METRIC}"
 
-    return pc.index(INDEX_NAME)
+    # pc.Index (capital I) is the long-stable spelling; the lowercase pc.index alias
+    # only exists on pinecone >= 8. langchain-pinecone caps us at 7.x, so use this one.
+    return pc.Index(INDEX_NAME)
 
 def to_records(chunks: list[Chunk], vectors: np.ndarray) -> list[dict]:
     """ Zip the chunks & its vectors into dict pinecone wants in that way"""
