@@ -1,4 +1,3 @@
-import time
 import numpy as np
 from pinecone import Pinecone, ServerlessSpec
 
@@ -25,29 +24,28 @@ def get_pc() -> Pinecone:
     return _PC
 
 
-def ensure_index():
+def ensure_index(index_name: str = INDEX_NAME):
     """
     Create an index if doesn't exist already.
     """
 
     pc = get_pc()
-    if not pc.has_index(INDEX_NAME):
+    if not pc.has_index(index_name):
         pc.create_index(
-            name=INDEX_NAME,
+            name=index_name,
             metric=INDEX_METRIC,
             dimension=EMBED_DIM,
             spec=ServerlessSpec(region=INDEX_REGION, cloud=INDEX_CLOUD),
         )
 
-    desc = pc.describe_index(name=INDEX_NAME)
+    desc = pc.describe_index(name=index_name)
     assert desc.dimension == EMBED_DIM, \
-          f"index '{INDEX_NAME}' has dim {desc.dimension}, config says {EMBED_DIM}"
+          f"index '{index_name}' has dim {desc.dimension}, config says {EMBED_DIM}"
     assert desc.metric == INDEX_METRIC, \
-        f"index '{INDEX_NAME}' uses metric {desc.metric}, config says {INDEX_METRIC}"
+        f"index '{index_name}' uses metric {desc.metric}, config says {INDEX_METRIC}"
 
-    # pc.Index (capital I) is the long-stable spelling; the lowercase pc.index alias
-    # only exists on pinecone >= 8. langchain-pinecone caps us at 7.x, so use this one.
-    return pc.Index(INDEX_NAME)
+
+    return pc.Index(index_name)
 
 def to_records(chunks: list[Chunk], vectors: np.ndarray) -> list[dict]:
     """ Zip the chunks & its vectors into dict pinecone wants in that way"""
@@ -82,41 +80,6 @@ def upsert_chunk(index, chunks: list[Chunk], vectors: np.ndarray, batch_size: in
         sent += len(batch)
 
     return sent
-
-if __name__ == "__main__":
-    from raw.embedder import embed_chunks, embed_query
-    from raw.chunker import chunk_notes
-
-    chunks = chunk_notes()
-    vectors = embed_chunks(chunks)
-
-    index = ensure_index()
-
-    sent = upsert_chunk(index, chunks=chunks, vectors=vectors)
-
-    print(f"upserted {sent} vectors into {INDEX_NAME} index")
-
-    # Just polling because Pinecone is eventual Consistent
-    for _ in range(15):
-        stats = index.describe_index_stats()
-        if stats.total_vector_count >= sent:
-            break
-        time.sleep(1)
-    print(f"index reports {stats.total_vector_count} vectors, dim {stats.dimension}")
-
-    q = "What is an Availability Zone?"
-    res = index.query(
-        vector=embed_query(q).tolist(),
-        top_k=3,
-        include_metadata=True        
-    )
-
-    print(f"\nQ: {q}")
-    for m in res.matches:
-        head = m.metadata["text"].strip().split("\n")[0][:70]
-        print(f"   {m.score:.3f}  {m.id}  {head}")
-
-
 
 
 

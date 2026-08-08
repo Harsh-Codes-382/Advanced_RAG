@@ -33,7 +33,7 @@ def embed_text(texts: list[str], batch_size:int = 32) -> np.ndarray:
         batch_size=batch_size,          # 32 texts per GPU pass, not one at a time
         normalize_embeddings=True,      # scale every vector to length 1 -> dot product IS cosine
         convert_to_numpy=True,          # return numpy, not a torch tensor sitting on the GPU
-        show_progress_bar=False         # 33 items is too few to be worth a bar
+        show_progress_bar=True         
     )
 
 def embed_chunks(chunks: list[Chunk]) -> np.ndarray:
