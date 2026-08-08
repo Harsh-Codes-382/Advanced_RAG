@@ -26,19 +26,19 @@ def get_model() -> SentenceTransformer:
         _MODEL = model
     return _MODEL
 
-def embed_text(texts: list[str], batch_size:int = 32) -> np.ndarray:
+def embed_text(texts: list[str], batch_size:int = 32, progress: bool = False) -> np.ndarray:
     """Turn a list of strings into a grid of numbers: (how many texts, 384)."""
     return get_model().encode(
         texts,
         batch_size=batch_size,          # 32 texts per GPU pass, not one at a time
         normalize_embeddings=True,      # scale every vector to length 1 -> dot product IS cosine
         convert_to_numpy=True,          # return numpy, not a torch tensor sitting on the GPU
-        show_progress_bar=True         
+        show_progress_bar=progress         
     )
 
 def embed_chunks(chunks: list[Chunk]) -> np.ndarray:
     """Chunk objects -> just their text -> vectors. Output shape: (33, 384)."""
-    return embed_text([c.text for c in chunks])
+    return embed_text([c.text for c in chunks], progress=True)
 
 def embed_query(query: str) -> np.ndarray:
     """One question -> one vector of 384 numbers. Output shape: (384,).

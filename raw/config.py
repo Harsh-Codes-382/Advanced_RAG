@@ -28,6 +28,17 @@ INDEX_CLOUD = "aws"
 INDEX_REGION = "us-east-1"
 UPSERT_BATCH_SIZE = 100
 
+# Pinecone Sparse (lexical) Indexe
+SPARSE_INDEX_NAME = "aws-notes-sparse"
+SPARSE_INDEX_METRIC = "dotproduct"                  # sparse REQUIRES dotproduct
+SPARSE_EMBED_MODEL = "pinecone-sparse-english-v0"
+SPARSE_EMBED_BATCH = 96                             # max inputs per embed call
+SPARSE_TOKENS_PER_MIN = 200_000    # Pinecone caps this model at 250k/min; margin
+                                     # absorbs cl100k-vs-Pinecone tokenizer drift
+SPARSE_MAX_RETRIES = 5
+
+
+
 # retrieval
 TOP_K = 5
 

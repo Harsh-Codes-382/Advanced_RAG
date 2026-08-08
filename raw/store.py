@@ -1,3 +1,4 @@
+import time
 import numpy as np
 from pinecone import Pinecone, ServerlessSpec
 
@@ -13,6 +14,23 @@ from raw.config import (
 )
 
 _PC: Pinecone | None = None
+
+
+def wait_for(index, predicate, seconds: int = 60) -> int:
+    """Poll describe_index_stats until predicate(count) holds. Returns the count.
+
+    Pinecone is eventually consistent in BOTH directions — upsert and delete
+    each return before the change is visible to queries. Skip this and
+    `raw.evaluate` run straight after ingestion reads a half-built index and
+    reports recall numbers that are pure fiction.
+    """
+    for _ in range(seconds):
+        count = index.describe_index_stats().total_vector_count
+        if predicate(count):
+            return count
+        time.sleep(1)
+    return index.describe_index_stats().total_vector_count
+
 
 def get_pc() -> Pinecone:
     global _PC
@@ -35,6 +53,7 @@ def ensure_index(index_name: str = INDEX_NAME):
             name=index_name,
             metric=INDEX_METRIC,
             dimension=EMBED_DIM,
+            vector_type="dense",
             spec=ServerlessSpec(region=INDEX_REGION, cloud=INDEX_CLOUD),
         )
 

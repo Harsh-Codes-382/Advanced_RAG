@@ -77,6 +77,7 @@ Pygments==2.20.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
 PyYAML==6.0.3
+rank-bm25==0.2.2
 regex==2026.7.19
 requests==2.34.2
 requests-toolbelt==1.0.0

@@ -161,6 +161,7 @@ if __name__ == "__main__":
     k = TOP_K
 
     from raw.store import ensure_index
+    from raw.sparse import search as sparse_search
 
     stats = ensure_index().describe_index_stats()
     assert stats.total_vector_count > 0, "index is empty — run `python -m raw.store` first"
@@ -168,6 +169,10 @@ if __name__ == "__main__":
     report("BASELINE — dense only (MiniLM + Pinecone cosine)",
             run(lambda q, kk: retrieve(q, top_k=kk), k=k),
             k=k)
+
+    report("SPARSE only — Pinecone learned-sparse index",
+            run(sparse_search, k=k), k=k)
+
 
 
 

@@ -13,29 +13,21 @@ from collections import Counter
 
 from raw.chunker import chunk_notes
 from raw.embedder import embed_chunks
-from raw.store import ensure_index, upsert_chunk
+from raw.store import ensure_index, upsert_chunk, wait_for
 from raw.config import INDEX_NAME, NOTES_DIR, UPSERT_BATCH_SIZE
+from raw.sparse import  build as build_sparse
 
-def _wait_for(index, predicate, seconds: int = 60) -> int:
-    """Poll describe_index_stats until predicate(count) holds. Returns the count.
 
-    Pinecone is eventually consistent in BOTH directions — upsert and delete
-    each return before the change is visible to queries. Skip this and
-    `raw.evaluate` run straight after ingestion reads a half-built index and
-    reports recall numbers that are pure fiction.
-    """
-    for _ in range(seconds):
-        count = index.describe_index_stats().total_vector_count
-        if predicate(count):
-            return count
-        time.sleep(1)
-    return index.describe_index_stats().total_vector_count
-
-def ingest(fresh: bool = False, upsert_batch_Size: int = UPSERT_BATCH_SIZE) -> int:
+def ingest(fresh: bool = False, sparse: bool = False, upsert_batch_Size: int = UPSERT_BATCH_SIZE) -> int:
     # Make Chunks of Notes
     chunks = chunk_notes(notes_dir=NOTES_DIR)
     if not chunks:
         raise SystemExit(f"no chunks produced — is {NOTES_DIR} empty?")
+
+
+    if sparse:
+        print()
+        build_sparse(chunks=chunks, fresh=fresh)
 
     per_source = Counter(c.source for c in chunks)
     print(f"chunked {len(per_source)} notes -> {len(chunks)} chunks")
@@ -56,23 +48,24 @@ def ingest(fresh: bool = False, upsert_batch_Size: int = UPSERT_BATCH_SIZE) -> i
     if fresh:
         # Means delete all previous data from VectorDb
         before = index.describe_index_stats().total_vector_count
-        print(f"\n--fresh: deleting {before} existing vectors")
+        if before:
+            print(f"\n--fresh: deleting {before} existing vectors")
 
-        # Delete all data
-        index.delete(delete_all=True)
+            # Delete all data
+            index.delete(delete_all=True)
 
-        left = _wait_for(index, lambda c: c == 0)
-        if left:
-            print(f"   WARNING: {left} vectors still present after delete")
+            left = wait_for(index, lambda c: c == 0)
+            if left:
+                print(f"   WARNING: {left} vectors still present after delete")
 
 
     # Now Upserting the Chunks embeddings
     t0 = time.perf_counter()
-    sent = upsert_chunk(index=index, chunks=chunks, batch_size=UPSERT_BATCH_SIZE, vectors=vectors)
+    sent = upsert_chunk(index=index, chunks=chunks, batch_size=upsert_batch_Size, vectors=vectors)
     print(f"\nupserted {sent} vectors into '{INDEX_NAME}' in {time.perf_counter() - t0:.1f}s")
 
     # Now wait a little bit since pinecone is eventual Consistent
-    total = _wait_for(index, lambda c: c >= sent)
+    total = wait_for(index, lambda c: c >= sent)
     if total < sent:
         print(f"   WARNING: index reports {total}, expected >= {sent}")
 
@@ -86,10 +79,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="rebuild the Pinecone index from notes/")
     ap.add_argument("--fresh", action="store_true",
                     help="wipe the index before upserting (after editing/deleting a note)")
+    ap.add_argument("--no-sparse", action="store_true",
+                    help="build only the dense index (skip ~2 min of paced embedding)")
     
     args = ap.parse_args()
 
-    ingest(fresh=args.fresh)
+    ingest(fresh=args.fresh, sparse=not args.no_sparse)
 
 
     # Prove it is actually queryable before trusting the next eval run.
