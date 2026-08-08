@@ -162,16 +162,22 @@ if __name__ == "__main__":
 
     from raw.store import ensure_index
     from raw.sparse import search as sparse_search
+    from raw.hybrid import hybrid
 
     stats = ensure_index().describe_index_stats()
     assert stats.total_vector_count > 0, "index is empty — run `python -m raw.store` first"
 
     report("BASELINE — dense only (MiniLM + Pinecone cosine)",
-            run(lambda q, kk: retrieve(q, top_k=kk), k=k),
-            k=k)
+            run(lambda q, kk: retrieve(query=q, top_k=kk), k=k), k=k)
 
     report("SPARSE only — Pinecone learned-sparse index",
-            run(sparse_search, k=k), k=k)
+            run(lambda q, kk: sparse_search(query=q, top_k=kk), k=k), k=k)
+
+    for rk in (1, 5, 10, 60):
+        for fk in (5, 25, 50):
+            report(f"HYBRID — RRF_K={rk}, fetch_k={fk}",
+                    run(lambda q, kk: hybrid(q, kk, fetch_k=fk, rank_constant=rk), k=k), k=k)
+
 
 
 

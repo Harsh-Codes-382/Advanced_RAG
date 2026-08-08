@@ -38,6 +38,9 @@ SPARSE_TOKENS_PER_MIN = 200_000    # Pinecone caps this model at 250k/min; margi
 SPARSE_MAX_RETRIES = 5
 
 
+RRF_K = 60      # rank constant: higher = agreement matters more than any single #1
+FETCH_K = 50    # candidates pulled from EACH retriever before fusing
+
 
 # retrieval
 TOP_K = 5
