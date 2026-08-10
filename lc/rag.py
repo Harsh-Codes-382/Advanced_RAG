@@ -123,9 +123,6 @@ if __name__ == "__main__":
         "What is an Availability Zone?",
         "How do I get a private connection to AWS?",
         "What is a CloudFront edge location?",
-        # Still the only informative one. IAM is nowhere in the note; the model knows it
-        # cold. Anything but NOT_IN_CONTEXT means grounding is broken and the other
-        # three passing tells you nothing.
         "How do I write an IAM policy that allows S3 read access?",
     ]
 

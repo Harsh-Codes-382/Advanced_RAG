@@ -6,6 +6,9 @@ from raw.config import TOP_K
 from raw.embedder import embed_query, embed_text
 from raw.store import ensure_index
 
+from typing import Callable
+
+
 
 @dataclass(frozen=True)
 class Hit:
@@ -15,6 +18,8 @@ class Hit:
     id: str
     source: str
     text: str
+
+Retriever = Callable[[str, int], list[Hit]]
 
 def retrieve(query: str, top_k: int = TOP_K) -> list[Hit]:
     """Question -> result top_k chunks, best first."""

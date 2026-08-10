@@ -5,7 +5,9 @@ from dataclasses import dataclass
 from anthropic import Anthropic
 
 from raw.chunker import count_tokens
-from raw.retrieval import retrieve, Hit
+from raw.retrieval import retrieve, Hit, Retriever
+from raw.hybrid import hybrid
+from raw.rerank import hybrid_rerank
 from raw.config import (
     GEN_MAX_TOKENS,
     GEN_MODEL,
@@ -71,8 +73,8 @@ def build_context(hits: list[Hit], max_tokens: int = CONTEXT_MAX_TOKENS):
     return "\n\n".join(blocks), used, total
 
 
-def answer(query: str, top_k:int = TOP_K) -> Answer:
-    hits = retrieve(query=query, top_k=top_k)
+def answer(query: str, top_k:int = TOP_K, retriever: Retriever = hybrid) -> Answer:
+    hits = retriever(query, top_k)
     context, used, ctx_tokens = build_context(hits=hits)
 
     if not used:
@@ -140,25 +142,38 @@ def report(query: str, a: Answer) -> None:
         # fetched the right ones and the fact isn't in the corpus (fix the notes).
         print("      context sent, nothing cited:")
         for n, h in enumerate(a.used, start=1):
-            print(f"      [{n}] {h.id}  score {h.score:.3f}")
+            print(f"      [{n}] {h.id}  score {h.score:.4f}")
 
 
 
 
 if __name__ == "__main__":
-    queries = sys.argv[1:] or [
+    from raw.retrieval import retrieve
+
+    RETRIEVERS: dict[str, Retriever] = {
+        "dense": retrieve,
+        "hybrid": hybrid,
+        "rerank": hybrid_rerank
+    }
+
+    argv = sys.argv[1:]
+
+    name = "hybrid"
+    if argv and argv[0] in RETRIEVERS:
+              name, argv = argv[0], argv[1:]
+
+    queries = argv or [
         "What is an Availability Zone?",
         "How do I get a private connection to AWS?",
         "What is a CloudFront edge location?",
-        # THE IMPORTANT ONE. IAM is nowhere in the Global Infrastructure note, but
-        # the model knows the answer cold. If this returns anything other than
-        # NOT_IN_CONTEXT, your grounding is broken and the other three passing
-        # tells you nothing.
-        "How do I write an IAM policy that allows S3 read access?",
+        "How do I write an IAM policy that allows S3 read access?", # is currently not in notes so, should come abstained
     ]
 
+
+    print(f"retriever: {name}")
+
     for q in queries:
-        report(q, answer(q))
+        report(q, answer(query=q, retriever=RETRIEVERS[name]))
 
 
 

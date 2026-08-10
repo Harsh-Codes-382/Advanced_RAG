@@ -28,14 +28,18 @@
      and in 8.2 you will literally watch the mechanism work.
   """
 
-import sys
 from dataclasses import dataclass
 from typing import Callable
 
-from raw.config import TOP_K
-from raw.retrieval import Hit, retrieve
+from raw.config import (
+    TOP_K,
+    FETCH_K,
+    RRF_K,
+    RERANK_CANDIDATES
+)
+from raw.retrieval import Hit, retrieve, Retriever
+from raw.rerank import hybrid_rerank
 
-Retriever = Callable[[str, int], list[Hit]]
 
 @dataclass(frozen=True)
 class EvalQuery:
@@ -49,20 +53,45 @@ GOLD: list[EvalQuery] = [
     # Dense embedding's home turf. BM25 should do badly here — and that is the
     # point, not a bug.
     EvalQuery("how do I survive a data center catching fire?",
-            ("(fire, power, flood)",), "semantic"),
+            ("(fire, power, flood)",
+                "survive a data center failure",
+                "Deploy across **multiple AZs**",
+                ), "semantic"),
     EvalQuery("users in one city say my game lags, what should I deploy?",
-            ("real-time gaming",), "semantic"),
+            ("real-time gaming",
+                "latency to users in a specific city",   # the Local Zone exam trigger
+                ), "semantic"),
     EvalQuery("talking to a satellite without owning any antennas",
-            ("satellite communications as a service",), "semantic"),
+            ("satellite communications as a service",
+                "communicate with a satellite without building infrastructure",
+                "no antennas, no real-estate, no maintenance crew",
+                ), "semantic"),
     EvalQuery("keeping customer information inside national borders",
-                ("stay within specific borders",
+            ("stay within specific borders",
                 "The physical/geographic location where data and cloud resources reside",
+                "some data must legally stay in a country",
                 ), "semantic"),
     EvalQuery("I want cloud hardware physically in my own building",
-                ("rack of AWS-built servers",
+            ("rack of AWS-built servers",
                 "running **on-premises**",
                 "**Outposts rack** | Full **42U** cabinet",
+                "in your own data center",       # Topic 05's Outposts row
                 ), "semantic"),
+
+    EvalQuery("my reporting dashboard is hammering the database and slowing down checkout",
+            ("offload read traffic",), "semantic"),
+    EvalQuery("we have 80 terabytes on site and shipping it over the wire would take months",
+            ("Storage Optimized = 80 TB",), "semantic"),
+    EvalQuery("someone deleted a bucket last week and nobody knows who",
+            ("audit of API calls",
+                "API call history",
+                ), "semantic"),
+    EvalQuery("we can promise three years of steady usage and want the bill lower",
+            ("commitment buys discount",), "semantic"),
+    EvalQuery("batch jobs that can restart safely — make them as cheap as possible",
+            ("spare capacity",), "semantic"),
+    EvalQuery("stop any team in the org from turning on services we have not approved",
+            ("maximum permissions for an entire account",), "semantic"),
 
     # ---- LEXICAL: rare exact tokens — region codes, units, numbers, jargon.
     # A 384-dim MiniLM vector SMEARS these: "42U" and "48U" land in nearly the
@@ -155,6 +184,24 @@ def report(name: str, results: list[QueryResult], k: int = TOP_K) -> None:
     print(f"  {'OVERALL':<9}  hit@{k} {h:.2f}   MRR {m:.3f}")
 
 
+def compare(name_a: str, a: list[QueryResult], name_b: str, b: list[QueryResult]) -> None:
+    """Per-query diff between two retrievers. The aggregate is the headline;
+    this is the story. A step that lifts MRR overall while wrecking three
+    semantic queries is not a step you want, and only this view says so.
+    """
+    print(f"\n{'=' * 72}\n  {name_a}\n    ->  {name_b}\n{'=' * 72}")
+    for ra, rb in zip(a, b):
+        assert ra.eq is rb.eq, "result lists must come from the same GOLD, in order"
+        # reciprocal rank, with MISS as 0 — the same quantity MRR averages, so
+        # "better/worse" here means exactly what it means in the summary.
+        sa = 1 / ra.rank if ra.rank else 0.0
+        sb = 1 / rb.rank if rb.rank else 0.0
+        mark = "WORSE" if sb < sa else ("better" if sb > sa else "")
+        pa = f"#{ra.rank}" if ra.rank else "MISS"
+        pb = f"#{rb.rank}" if rb.rank else "MISS"
+        print(f"  {pa:>5} -> {pb:>5}  {mark:<7} [{ra.eq.kind:<8}] {ra.eq.query[:44]}")
+
+
 if __name__ == "__main__":
     verify_gold()
 
@@ -167,16 +214,23 @@ if __name__ == "__main__":
     stats = ensure_index().describe_index_stats()
     assert stats.total_vector_count > 0, "index is empty — run `python -m raw.store` first"
 
-    report("BASELINE — dense only (MiniLM + Pinecone cosine)",
-            run(lambda q, kk: retrieve(query=q, top_k=kk), k=k), k=k)
 
-    report("SPARSE only — Pinecone learned-sparse index",
-            run(lambda q, kk: sparse_search(query=q, top_k=kk), k=k), k=k)
+    dense  = run(lambda q, kk: retrieve(query=q, top_k=kk), k=k)
+    sparse = run(lambda q, kk: sparse_search(query=q, top_k=kk), k=k)
+    fused  = run(lambda q, kk: hybrid(q, kk), k=k)
+    reranked = run(lambda q, kk: hybrid_rerank(q, kk), k=k)
 
-    for rk in (1, 5, 10, 60):
-        for fk in (5, 25, 50):
-            report(f"HYBRID — RRF_K={rk}, fetch_k={fk}",
-                    run(lambda q, kk: hybrid(q, kk, fetch_k=fk, rank_constant=rk), k=k), k=k)
+
+    report("BASELINE — dense only", dense, k=k)
+    report("SPARSE only", sparse, k=k)
+    report(f"HYBRID — RRF_K={RRF_K}, fetch_k={FETCH_K}", fused, k=k)
+    report(f"HYBRID + RERANK — bge-reranker-base, {RERANK_CANDIDATES} candidates", reranked, k=k)
+
+    compare("hybrid", fused, "hybrid + rerank", reranked)
+
+    for rk in (1, 5, 10, 20, 60):
+        report(f"HYBRID — RRF_K={rk}", run(lambda q, kk: hybrid(q, kk, rank_constant=rk), k=k), k=k)
+
 
 
 

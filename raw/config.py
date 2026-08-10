@@ -45,7 +45,21 @@ FETCH_K = 50    # candidates pulled from EACH retriever before fusing
 # retrieval
 TOP_K = 5
 
+
+# Reranking — cross-encoder (step 8.4)
+RERANK_MODEL = "BAAI/bge-reranker-base"   # ~0.3B params, XLM-RoBERTa-base encoder.
+                                        # fp16 ≈ 0.6GB — still comfortable on the 4GB card
+                                        # with MiniLM (80MB) resident in the same process.
+
+RERANK_MAX_LENGTH = 512   # tokens for the PAIR (query + chunk together), not each.
+                        # Anything past this is dropped SILENTLY — no warning, no error.
+RERANK_BATCH = 16         # pairs per forward pass
+RERANK_CANDIDATES = 25    # how deep into the fused pool the reranker gets to look
+
+
 # LLM Model
 GEN_MODEL = "claude-haiku-4-5"
 GEN_MAX_TOKENS = 1024
 CONTEXT_MAX_TOKENS= 2000
+
+
