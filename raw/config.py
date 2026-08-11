@@ -13,7 +13,7 @@ NOTES_DIR = (Path(__file__).parent.parent / "notes")
 
 # chunking
 TOKENIZER_ENCODER = "cl100k_base"
-MAX_TOKENS = 200
+MAX_TOKENS = 201
 OVERLAP_TOKENS = 40
 
 # Embedding
@@ -38,7 +38,7 @@ SPARSE_TOKENS_PER_MIN = 200_000    # Pinecone caps this model at 250k/min; margi
 SPARSE_MAX_RETRIES = 5
 
 
-RRF_K = 60      # rank constant: higher = agreement matters more than any single #1
+RRF_K = 1      # rank constant: higher = agreement matters more than any single #1
 FETCH_K = 50    # candidates pulled from EACH retriever before fusing
 
 
@@ -62,4 +62,6 @@ GEN_MODEL = "claude-haiku-4-5"
 GEN_MAX_TOKENS = 1024
 CONTEXT_MAX_TOKENS= 2000
 
+
+EMBED_HEADING_PREFIX = True
 

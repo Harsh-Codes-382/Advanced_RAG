@@ -5,10 +5,14 @@ from raw.config import (
     NOTES_DIR,
     TOKENIZER_ENCODER,
     MAX_TOKENS,
-    OVERLAP_TOKENS
+    OVERLAP_TOKENS,
+    EMBED_MODEL_NAME
 )
+from transformers import AutoTokenizer
 
 _ENCODER = tiktoken.get_encoding(TOKENIZER_ENCODER)
+
+_EMBED_TOKENIZER = AutoTokenizer.from_pretrained(f"sentence-transformers/{EMBED_MODEL_NAME}")
 
 @dataclass(frozen=True)
 class Chunk:
@@ -22,6 +26,13 @@ class Chunk:
 
 def count_tokens(text: str) -> int:
     return len(_ENCODER.encode(text))
+
+
+def count_embed_tokens(text: str) -> int:
+    """MiniLM wordpiece — the tokenizer that actually truncates at index time.
+    add_special_tokens=False: body only; CLS/SEP are budgeted inside MAX_TOKENS."""
+    return len(_EMBED_TOKENIZER.encode(text, add_special_tokens=False))
+
 
 
 def load_notes(nodes_dir: Path = NOTES_DIR) -> dict[str, str]:
@@ -48,7 +59,7 @@ def chunk_text(
 
     unit_tokens = []
     for unit in units:
-        unit_tokens.append(count_tokens(unit))
+        unit_tokens.append(count_embed_tokens(unit))
 
     chunks: list[Chunk] = []
     i, index = 0, 0
