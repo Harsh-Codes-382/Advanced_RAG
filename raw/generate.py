@@ -13,7 +13,8 @@ from raw.config import (
     GEN_MODEL,
     ANTHROPIC_API_KEY,
     TOP_K,
-    CONTEXT_MAX_TOKENS
+    CONTEXT_MAX_TOKENS,
+    CLAUDE_TOKEN_SAFETY
 )
 
 
@@ -59,7 +60,11 @@ def build_context(hits: list[Hit], max_tokens: int = CONTEXT_MAX_TOKENS):
 
     for n, h in enumerate(hits, start=1):
         block = f"[{n}] (source: {h.source}, chunk {h.index})\n{h.text.strip()}"
-        cost = count_tokens(block)
+
+        # count_tokens is cl100k (OpenAI); the block is sent to Claude, which runs
+        # 1.10-1.32x higher on this corpus. Inflate so the budget errs long rather
+        # than short — see CLAUDE_TOKEN_SAFETY in config.py for the measurement.
+        cost = int(count_tokens(block) * CLAUDE_TOKEN_SAFETY)
 
         # `and used` guarantees at least one block always goes through, even if a
         # single chunk somehow exceeds the whole budget.

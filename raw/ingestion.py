@@ -11,10 +11,10 @@ import argparse
 import time
 from collections import Counter
 
-from raw.chunker import chunk_notes
+from raw.chunker import chunk_notes, embeddable_text, count_embed_tokens
 from raw.embedder import embed_chunks
 from raw.store import ensure_index, upsert_chunk, wait_for
-from raw.config import INDEX_NAME, NOTES_DIR, UPSERT_BATCH_SIZE
+from raw.config import INDEX_NAME, NOTES_DIR, UPSERT_BATCH_SIZE, EMBED_MAX_SEQ
 from raw.sparse import  build as build_sparse
 
 
@@ -23,6 +23,18 @@ def ingest(fresh: bool = False, sparse: bool = False, upsert_batch_Size: int = U
     chunks = chunk_notes(notes_dir=NOTES_DIR)
     if not chunks:
         raise SystemExit(f"no chunks produced — is {NOTES_DIR} empty?")
+
+    # Here we are checking if any chunk size is greater than 254 max Token cap for this embedding model
+    limit = EMBED_MAX_SEQ - 2
+    widest_n, widest = max(
+        ((count_embed_tokens(embeddable_text(c)), c) for c in chunks),
+        key=lambda pair: pair[0],
+    )
+    assert widest_n <= limit, (
+        f"{widest.source}#{widest.index} is {widest_n} wordpiece tokens with its "
+        f"heading prefix, over the {limit} usable — lower MAX_TOKENS in config.py"
+    )
+    print(f"widest embeddable text: {widest_n}/{limit} wordpiece  ({widest.source}#{widest.index})")
 
 
     if sparse:

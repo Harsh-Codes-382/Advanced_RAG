@@ -1,7 +1,7 @@
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from raw.chunker import Chunk
+from raw.chunker import Chunk, embeddable_text
 from raw.config import EMBED_DIM, EMBED_MAX_SEQ, EMBED_MODEL_NAME
 
 # Holds the loaded model for the lifetime of the process.
@@ -38,7 +38,7 @@ def embed_text(texts: list[str], batch_size:int = 32, progress: bool = False) ->
 
 def embed_chunks(chunks: list[Chunk]) -> np.ndarray:
     """Chunk objects -> just their text -> vectors. Output shape: (33, 384)."""
-    return embed_text([c.text for c in chunks], progress=True)
+    return embed_text([embeddable_text(c) for c in chunks], progress=True)
 
 def embed_query(query: str) -> np.ndarray:
     """One question -> one vector of 384 numbers. Output shape: (384,).

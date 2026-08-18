@@ -177,11 +177,11 @@ def report(name: str, results: list[QueryResult], k: int = TOP_K) -> None:
     for kind in ("semantic", "lexical"):
         subset = [r for r in results if r.eq.kind == kind]
         h, m = summarize(subset)
-        print(f"  {kind:<9}  hit@{k} {h:.2f}   MRR {m:.3f}   ({len(subset)} q)")
+        print(f"  {kind:<9}  hit={k} {h:.2f}   MRR {m:.3f}   ({len(subset)} q)")
 
     h, m = summarize(results)
 
-    print(f"  {'OVERALL':<9}  hit@{k} {h:.2f}   MRR {m:.3f}")
+    print(f"  {'OVERALL':<9}  hit={k} {h:.2f}   MRR {m:.3f}")
 
 
 def compare(name_a: str, a: list[QueryResult], name_b: str, b: list[QueryResult]) -> None:

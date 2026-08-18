@@ -24,7 +24,7 @@ import time
 from pinecone import ServerlessSpec
 from pinecone.exceptions import PineconeApiException
 
-from raw.chunker import chunk_notes, Chunk, count_tokens
+from raw.chunker import chunk_notes, Chunk, count_tokens, embeddable_text
 from raw.store import wait_for, get_pc
 from raw.retrieval import Hit
 from raw.config import (
@@ -230,7 +230,7 @@ def build(chunks: list[Chunk] | None = None, fresh: bool = False) -> int:
     print(f"sparse-embedding {len(chunks)} chunks via {SPARSE_EMBED_MODEL} ...")
     t0 = time.perf_counter()
 
-    vectors = embed_sparse([t.text for t in chunks], "passage")
+    vectors = embed_sparse([embeddable_text(t) for t in chunks], "passage")
     nnz = sum(len(v["indices"]) for v in vectors) / len(vectors)
     print(f"   {len(vectors)} vectors, {nnz:.0f} non-zero terms each, "
         f"in {time.perf_counter() - t0:.1f}s")

@@ -16,6 +16,21 @@ TOKENIZER_ENCODER = "cl100k_base"
 MAX_TOKENS = 201
 OVERLAP_TOKENS = 40
 
+# 9.3 — split markdown tables one chunk per ROW, header repeated, instead of
+# packing 15 unrelated rows into one 201-token blob. A toggle so the A/B needs
+# no code edit, same as EMBED_HEADING_PREFIX below.
+# ⚠️ Flipping this CHANGES CHUNK COUNT AND IDS -> requires `--fresh` re-ingest.
+#
+# MEASURED FALSE 2026-08-12. True gives 3163 chunks (1698 table rows, median 64
+# tokens) and REGRESSES hybrid@RRF_K=1 from 0.726 to 0.629 MRR / 0.81 to 0.71
+# hit@5: the small rows flood the candidate pool and crowd out the prose that
+# answers. It DID fix dense's lexical weakness (0.653 -> 0.800) but sparse
+# already scored 1.000 there, so the fused pipeline gained nothing.
+# Kept as a toggle because it is also the evidence for the project's headline
+# result: with 64-token rows the cross-encoder WINS (0.679 vs 0.629), with
+# 200-token blobs it LOSES (0.652 vs 0.726). Reranker value tracks chunk size.
+TABLE_ROW_CHUNKS = False
+
 # Embedding
 EMBED_MODEL_NAME='all-MiniLM-L6-v2'
 EMBED_DIM = 384
@@ -61,6 +76,21 @@ RERANK_CANDIDATES = 25    # how deep into the fused pool the reranker gets to lo
 GEN_MODEL = "claude-haiku-4-5"
 GEN_MAX_TOKENS = 1024
 CONTEXT_MAX_TOKENS= 2000
+
+# ⚠️ build_context() budgets in cl100k (tiktoken), which is OPENAI's tokenizer —
+# but the text is sent to Claude. So the guard was measuring the wrong ruler and
+# erring OPTIMISTIC: it would admit more context than it believed.
+#
+# MEASURED on this corpus against claude-haiku-4-5's count_tokens endpoint
+# (24 chunks spread across all 24 notes):
+#     claude/cl100k  min 1.098 · med 1.147 · p95 1.236 · max 1.322
+# so 1.35 covers the observed worst case with margin. Derived, not guessed —
+# same reasoning as MAX_TOKENS = 201.
+#
+# Inflating a cheap local count is the right trade here: the honest fix would be
+# to call count_tokens per block, but that is a network round-trip per query for
+# a tripwire that never fires (worst case at TOP_K=5 is ~1100 of 2000).
+CLAUDE_TOKEN_SAFETY = 1.35
 
 
 EMBED_HEADING_PREFIX = True
